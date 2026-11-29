@@ -117,13 +117,6 @@ export function home({ area, query, category, date, maxPrice, rows, unread }) {
           <button type="button" class="icon-button notification" data-action="notices" aria-label="알림">${icon("bell")}${unread ? '<i aria-label="새 알림"></i>' : ""}</button>
         </div>
       </header>
-      <section class="mascot-banner" aria-labelledby="home-banner-title">
-        <div class="mascot-banner-copy">
-          <h2 id="home-banner-title">필요한 물건,<br> 동네에서 빌려요</h2>
-          <a class="button primary" href="#new">${icon("plus")}물품 등록</a>
-        </div>
-        <img class="mascot-banner-image" src="./assets/rento-mascot.png" width="1312" height="1199" alt="렌토 마스코트" fetchpriority="high">
-      </section>
       <div class="home-filters">
         <label class="search">${icon("search")}<input id="search" type="search" aria-label="물품 검색" placeholder="어떤 물건을 빌릴까요?" value="${escape(query)}"></label>
         <div class="categories" aria-label="물품 분류">${categories.map((name) =>
@@ -137,7 +130,7 @@ export function home({ area, query, category, date, maxPrice, rows, unread }) {
       </div>
       ${filterSummary ? `<div class="applied-filter">${filterSummary}<button class="icon-button" data-action="clear-filters" aria-label="날짜 및 가격 필터 지우기">${icon("close")}</button></div>` : ""}
       <section aria-labelledby="listing-title">
-        <div class="feed-title"><h2 id="listing-title">우리 동네 대여 물품</h2></div>
+        <div class="feed-title"><h2 id="listing-title">우리 동네 대여 물품</h2><a class="button primary add-link" href="#new">${icon("plus")}물품 등록</a></div>
         <div id="listings" aria-live="polite">${rows}</div>
       </section>
     </div>`;
