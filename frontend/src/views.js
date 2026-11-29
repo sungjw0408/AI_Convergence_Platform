@@ -111,12 +111,19 @@ export function home({ area, query, category, date, maxPrice, rows, unread }) {
   return `
     <div class="home-top">
       <header class="home-header">
-        <h1 class="brand" aria-label="렌토 RENTO"><span class="brand-symbol">${icon("mark")}</span><span>RENTO</span></h1>
+        <h1 class="brand" aria-label="렌토 RENTO"><img class="brand-symbol" src="./assets/rento-mascot.png" width="38" height="38" alt=""><span>RENTO</span></h1>
         <div class="header-actions">
           <button type="button" class="area-button" data-action="area" aria-label="동네 변경">${icon("pin")}<span>${escape(area)}</span>${icon("chevronDown")}</button>
           <button type="button" class="icon-button notification" data-action="notices" aria-label="알림">${icon("bell")}${unread ? '<i aria-label="새 알림"></i>' : ""}</button>
         </div>
       </header>
+      <section class="mascot-banner" aria-labelledby="home-banner-title">
+        <div class="mascot-banner-copy">
+          <h2 id="home-banner-title">필요한 물건,<br> 동네에서 빌려요</h2>
+          <a class="button primary" href="#new">${icon("plus")}물품 등록</a>
+        </div>
+        <img class="mascot-banner-image" src="./assets/rento-mascot.png" width="1312" height="1199" alt="렌토 마스코트" fetchpriority="high">
+      </section>
       <div class="home-filters">
         <label class="search">${icon("search")}<input id="search" type="search" aria-label="물품 검색" placeholder="어떤 물건을 빌릴까요?" value="${escape(query)}"></label>
         <div class="categories" aria-label="물품 분류">${categories.map((name) =>
@@ -130,7 +137,7 @@ export function home({ area, query, category, date, maxPrice, rows, unread }) {
       </div>
       ${filterSummary ? `<div class="applied-filter">${filterSummary}<button class="icon-button" data-action="clear-filters" aria-label="날짜 및 가격 필터 지우기">${icon("close")}</button></div>` : ""}
       <section aria-labelledby="listing-title">
-        <div class="feed-title"><h2 id="listing-title">우리 동네 대여 물품</h2><a class="button primary add-link" href="#new">${icon("plus")}물품 등록</a></div>
+        <div class="feed-title"><h2 id="listing-title">우리 동네 대여 물품</h2></div>
         <div id="listings" aria-live="polite">${rows}</div>
       </section>
     </div>`;
@@ -740,18 +747,18 @@ export function aiRoomPage(session, itemById) {
 
   const bubbles = session.messages.map(message => {
     const mine = message.role === "user";
-    const items = (message.itemIds ?? [])
-      .map(itemById)
-      .filter(Boolean);
+    const cards = (message.itemIds ?? []).map(id => ({ id, reason: "" })).concat(message.references ?? [])
+      .map(({ id, reason }) => ({ item: itemById(id), reason }))
+      .filter(({ item }) => item);
 
     return `
       <article class="message${mine ? " outgoing" : ""}">
-        <small>${mine ? "나" : "렌토 AI"}</small>
+        <small>${mine ? "나" : message.source === "catalog" ? "렌토 목록 추천" : "렌토 AI"}</small>
         <p>${escape(message.text)}</p>
 
-        ${items.length ? `
+        ${cards.length ? `
           <div class="ai-room-items">
-            ${items.map(item => `
+            ${cards.map(({ item, reason }) => `
               <a class="ai-room-item"
                  href="#item/${escape(item.id)}">
 
@@ -760,7 +767,7 @@ export function aiRoomPage(session, itemById) {
                 <div>
                   <strong>${escape(item.title)}</strong>
                   <p>${won(item.price)} / 일</p>
-                  <small>${escape(item.neighborhood)}</small>
+                  <small>${escape(item.neighborhood)}${reason ? ` · ${escape(reason)}` : ""}</small>
                 </div>
 
                 ${icon("right")}
@@ -857,6 +864,7 @@ export function aiRoomPage(session, itemById) {
         <textarea id="ai-question"
                   name="question"
                   rows="1"
+                  enterkeyhint="send"
                   maxlength="500"
                   placeholder="어떤 물품이 필요하신가요?"
                   required

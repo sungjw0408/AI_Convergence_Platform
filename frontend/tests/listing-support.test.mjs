@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { depositPolicyLabel, depositQuote, itemValueFrom, rentalDepositSnapshot } from "../src/listing-pricing.js";
 import { pricingContextFrom, ruleDraft } from "../src/listing-advice.js";
-import { rankListings, recommendationCandidates } from "../src/listing-recommendations.js";
+import { assistantListingAnswer, rankListings, recommendationCandidates } from "../src/listing-recommendations.js";
 import { priceRecommendationResult } from "../src/listing-registration-view.js";
 import { itemPage } from "../src/views.js";
 
@@ -70,6 +70,45 @@ test("favorites and completed rental categories personalize ranked candidates", 
     filters: {}, today: "2026-11-26" });
   assert.equal(first.id, "camera");
   assert.deepEqual(first.reasons, ["관심 물품", "관심·대여 이력과 같은 분류"]);
+});
+
+const chatContext = {
+  rentals: [], uid: "viewer", area: "죽전동", isFavorite: () => false, today: "2026-11-29",
+  filters: { category: "생활용품", query: "기존 검색어" },
+};
+
+test("chat searches the whole catalog and includes exactly 5,000 won in a maximum budget", () => {
+  const context = { ...chatContext, items: [
+    { id: "ladder", title: "접이식 사다리", category: "공구", owner: "viewer", price: 5000 },
+    { id: "meter", title: "거리측정기", category: "공구", owner: "seller", price: 5000 },
+    { id: "over", title: "캠핑 의자", category: "캠핑·레저", owner: "seller", price: 5001 },
+    { id: "private", title: "비공개 물품", category: "공구", owner: "seller", price: 4000, visibility: "private" },
+  ] };
+  for (const question of ["5천원이하 추천해줘", "하루 5,000원 이내로 추천해 주세요", "예산 오천 원이에요"]) {
+    const match = assistantListingAnswer(context, question);
+    assert.deepEqual(match.answer.item_ids, ["meter"]);
+    assert.deepEqual(match.references, [{ id: "ladder", reason: "내 등록 물품 · 대여 불가" }]);
+    assert.match(match.answer.text, /하루 5,000원 이하/);
+  }
+  assert.deepEqual(assistantListingAnswer(context, "5천원 미만").answer.item_ids, []);
+  assert.equal(assistantListingAnswer(context, "안녕하세요"), null);
+});
+
+test("movie lookup finds projectors outside the generic shortlist and checks the requested dates", () => {
+  const context = { ...chatContext, items: [
+    ...Array.from({ length: 14 }, (_, index) => ({
+      id: `tool-${index}`, title: "전동드릴", category: "공구", owner: "seller", price: 5000,
+    })),
+    { id: "beam", title: "LG 시네빔 HF85JA", category: "디지털", owner: "seller", price: 15000 },
+    { id: "later", title: "휴대용 빔프로젝터", category: "디지털", owner: "seller", price: 13000, availableFrom: "2026-11-30" },
+  ] };
+  assert.ok(!recommendationCandidates({ ...context, filters: {} }).some(({ id }) => id === "beam"));
+  assert.equal(recommendationCandidates({ ...context, filters: {} }, "시네빔을 찾고 있어요")[0].id, "beam");
+  const today = assistantListingAnswer(context, "영화 보고 싶어요");
+  assert.deepEqual(today.answer.item_ids, ["beam"]);
+  assert.equal(today.references[0].id, "later");
+  assert.deepEqual(assistantListingAnswer(context, "내일 영화 보고 싶어요").answer.item_ids, ["later", "beam"]);
+  assert.deepEqual(assistantListingAnswer(context, "하루 5천원 이하로 영화 보고 싶어요").answer.item_ids, []);
 });
 
 test("legacy account listings await evidence and only the owner can add it", () => {

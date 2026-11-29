@@ -76,9 +76,13 @@ export async function accountRequest(action, credentials) {
 }
 
 export function accountPage(signup, escape) {
-  return `<header class="page-header"><h1>렌토</h1></header>
-    <div class="content">
-      <form class="form-card plain" data-form="${signup ? "signup" : "login"}">
+  return `<header class="page-header account-header"><h1 class="brand" aria-label="렌토"><img class="brand-symbol" src="./assets/rento-mascot.png" width="38" height="38" alt=""><span>RENTO</span></h1></header>
+    <div class="account-layout">
+      <div class="mascot-banner account-banner">
+        <p>필요한 물건,<br> 동네에서 빌려요</p>
+        <img class="mascot-banner-image" src="./assets/rento-mascot.png" width="1312" height="1199" alt="렌토 마스코트" fetchpriority="high">
+      </div>
+      <form class="form-card account-form" data-form="${signup ? "signup" : "login"}">
         <h2>${signup ? "회원가입" : "로그인"}</h2>
         <label>이메일<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
         <label>비밀번호<input name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}"
