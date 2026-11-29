@@ -592,14 +592,14 @@ dialog::backdrop { backdrop-filter: none; }
 .home-top .home-header { min-height: calc(64px + env(safe-area-inset-top)); }
 .home-top .brand { gap: 9px; color: var(--green); font-size: 24px; }
 .brand-symbol {
-  display: grid;
-  place-items: center;
+  display: block;
+  flex: 0 0 38px;
   width: 38px;
   height: 38px;
+  object-fit: contain;
   border-radius: var(--control-radius);
   background: var(--green-soft);
 }
-.home-top .brand-symbol svg { width: 25px; height: 25px; padding: 0; background: transparent; }
 .home-top .header-actions { gap: 4px; }
 .home-top .area-button { color: var(--ink); font-size: 13px; }
 .home-top .notification { color: var(--green); }
@@ -2062,3 +2062,114 @@ details > label { display: grid; gap: 6px; margin-block: 8px; }
 .review-privacy { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .review-privacy svg { width: 13px; height: 13px; }
 .review-form > .primary { width: 100%; min-height: 45px; border-radius: 11px; color: #fff; background: var(--green); }
+
+.app-shell:has(.login-page) { padding-bottom: 0; }
+.app-shell:has(.login-page) .bottom-nav { display: none; }
+.login-page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: max(24px, env(safe-area-inset-top)) var(--gutter) max(24px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 18% 16%, #e6ede1, transparent 64%), #f4f6f2;
+}
+.login-stack { width: min(100%, 440px); }
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+.form-card.login-card {
+  gap: 16px;
+  padding: clamp(20px, 6vw, 32px);
+  border-radius: 18px;
+  box-shadow: 0 12px 32px #24392f0b;
+}
+.login-card h1 { margin-bottom: 4px; font-size: 26px; letter-spacing: -.035em; }
+.login-card input { min-height: 50px; background: var(--wash); }
+.login-field { display: grid; gap: 6px; }
+.login-password { position: relative; }
+.login-card .login-password input { padding-right: 60px; }
+.login-password button {
+  position: absolute;
+  inset: 3px 3px 3px auto;
+  min-width: 48px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+}
+.login-card .button.primary { min-height: 48px; background: var(--green); color: #fff; }
+.login-card .button.primary:hover:not(:disabled) { background: #235540; }
+.login-signup { color: var(--muted); text-align: center; font-size: 14px; }
+.login-signup a { display: inline-block; padding: 7px 4px; color: var(--green); font-weight: 700; }
+
+.signup-stack { width: min(100%, 460px); }
+.signup-card h1 { margin-bottom: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.signup-card .signup-section { display: grid; gap: 11px; }
+.signup-section legend { width: 100%; margin-bottom: 11px; color: var(--green); }
+.signup-section + .signup-section { margin-top: 4px; }
+.signup-section label:has(input[name="displayName"]) {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+}
+.signup-section input[name="displayName"] { grid-column: 1 / -1; }
+.signup-section .hint { font-size: 12px; }
+.signup-photo {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--wash);
+}
+.signup-avatar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--green-soft);
+  color: var(--green);
+}
+.signup-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.signup-photo-copy strong { font-size: 13px; }
+.signup-photo-name {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.signup-photo-actions { display: grid; justify-items: center; gap: 3px; }
+.form-card .signup-photo-button {
+  position: relative;
+  place-items: center;
+  align-content: center;
+  min-height: 44px;
+  padding: 0 9px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--green);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.signup-photo-button:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
+.signup-photo-button input[type="file"] { width: 1px; min-height: 0; padding: 0; border: 0; }
+.signup-photo-actions button { padding: 3px; border: 0; background: transparent; color: var(--muted); font-size: 12px; }
+.signup-photo-error { color: var(--alert); font-size: 13px; }

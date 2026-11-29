@@ -7,12 +7,12 @@ import { bindReservationPicker } from "./reservation-picker.js";
 bindReservationPicker(document);
 import { depositBlock, depositQuote, itemValueFrom, rentalDepositSnapshot } from "./listing-pricing.js";
 import { getListingDraft, getPriceRecommendation, pricingContextFrom } from "./listing-advice.js";
-import { rankListings, recommendationCandidates } from "./listing-recommendations.js";
+import { assistantListingAnswer, rankListings, recommendationCandidates } from "./listing-recommendations.js?v=rento-chat-catalog";
 import { depositPreview, listingEditForm, priceRecommendationForm, priceRecommendationResult } from "./listing-registration-view.js";
-import { accountPage, accountRequest, profileEditForm, profileImage, readProfileSettings } from "./accounts.js";
+import { accountPage, accountRequest, previewSignupPhoto, profileEditForm, profileImage, readProfileSettings } from "./accounts.js";
 import { sendRentalCommand, commandForm } from "./rental-lifecycle.js?v=team2-compact-4";
 import { connectRentalDatabase, maxDatabaseChanges } from "./rental-database.js";
-import { newAIConversation, sendAIMessage } from "./ai-room.js";
+import { newAIConversation, sendAIMessage } from "./ai-room.js?v=rento-chat-catalog";
 import { comparePhotos } from "./compare.js";
 import { openCapture, pickCaptureFile } from "./capture.js";
 import { preparePhotos, photoUrl, saveOriginal } from "./photo-store.js";
@@ -31,7 +31,7 @@ import {
   aiRoomPage, chatPage, comparePage, conversationPage, inquiryPage, dateInputs, escape, home, itemPage, listingRows,
   membershipPage, missingPage, modal, noticeList, pageHeader, profilePage, registerPage, reputationPanel, reviewForm,
   rentalEstimate, rentalsPage, tradePage,
-} from "./views.js?v=rento-team2-develop-5";
+} from "./views.js?v=rento-green-login";
 
 import { canReview, chatListed, reputation, seat, unread, quota, membershipPanel, visibleChatMessages } from "./community.js";
 import {
@@ -948,15 +948,10 @@ function assistantSession(role = state.role) {
 async function sendAssistant() {
   const role = state.role, session = assistantSession(role);
   if (session.busy) return;
-  const items = recommendationCandidates(recommendationContext());
-  if (!items.length) {
-    session.error = accountMode && !depositPolicy && allItems().some((item) => item.owner !== role)
-      ? "보증금 정책이 결정되면 대여 가능한 물품을 추천할 수 있어요."
-      : "조건에 맞는 물품이 없어요. 날짜나 예산을 조정해 주세요.";
-    render();
-    return;
-  }
-  const request = sendAIMessage(session, items, localDay());
+  const context = recommendationContext();
+  const lookup = assistantListingAnswer(context, session.draft);
+  const items = lookup?.items ?? recommendationCandidates(context, session.draft);
+  const request = sendAIMessage(session, items, localDay(), lookup ? async () => lookup.answer : undefined, lookup?.references);
   render();
   await request;
   if (route()[0] === "assistant" && state.role === role) {
@@ -976,10 +971,29 @@ document.addEventListener("keydown", event => {
 });
 
 document.addEventListener("click", async (event) => {
-  if (databaseFailed || (accountMode && !account)) return;
+  if (databaseFailed) return;
   const target = event.target.closest("[data-action]");
   if (!target) return;
   const { action, id } = target.dataset;
+  if (action === "login-password") {
+    const password = target.form?.elements.namedItem("password");
+    if (!password) return;
+    const showing = password.type === "password";
+    password.type = showing ? "text" : "password";
+    target.textContent = showing ? "숨기기" : "보기";
+    target.setAttribute("aria-label", showing ? "비밀번호 숨기기" : "비밀번호 보기");
+    target.setAttribute("aria-pressed", String(showing));
+    return;
+  }
+  if (action === "clear-signup-photo") {
+    const input = target.form?.elements.namedItem("profilePhoto");
+    if (!input) return;
+    input.value = "";
+    await previewSignupPhoto(input);
+    input.focus();
+    return;
+  }
+  if (accountMode && !account) return;
 
   if (action === "notice-more") {
     if (dialog.open && dialog.contains(target)) setNoticeMenu(target.getAttribute("aria-expanded") === "false");
@@ -1350,6 +1364,10 @@ async function readPhoto(file, evidence = false, maxLength = Infinity) {
 }
 
 document.addEventListener("change", async ({ target }) => {
+  if (target.name === "profilePhoto" && target.form?.dataset.form === "signup") {
+    await previewSignupPhoto(target);
+    return;
+  }
   if (target.name === "rating" && target.checked && target.form?.dataset.form === "review") {
     const labels = ["매우 아쉬웠어요", "아쉬웠어요", "보통이었어요", "만족했어요", "아주 만족했어요"];
     target.form.querySelector(".review-rating-caption").textContent = `${target.value}점 · ${labels[Number(target.value) - 1]}`;
@@ -1421,13 +1439,13 @@ async function submit(form, submitter) {
     const credentials = { email: fields.get("email"), password: fields.get("password") };
     if (kind === "signup") credentials.profile = await readProfileSettings(fields);
     const result = await accountRequest(kind, credentials);
-    location.replace(location.pathname + (result.profileSaved === false ? "#profile/setup" : "#home"));
+    history.replaceState(history.state, "", result.profileSaved === false ? "#profile/setup" : "#home");
     location.reload();
     return;
   }
   if (accountMode && kind === "logout") {
     await accountRequest("logout");
-    location.replace(location.pathname + "#login");
+    history.replaceState(history.state, "", "#login");
     location.reload();
     return;
   }

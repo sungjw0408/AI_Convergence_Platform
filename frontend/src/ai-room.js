@@ -16,7 +16,7 @@ export async function askAI(messages, items, today) {
   return result;
 }
 
-export async function sendAIMessage(session, items, today, request = askAI) {
+export async function sendAIMessage(session, items, today, request = askAI, references = []) {
   if (session.busy) return false;
   const text = session.draft.trim();
   if (!text || text.length > 500) { session.error = "질문을 1~500자로 입력해 주세요."; return false; }
@@ -32,7 +32,8 @@ export async function sendAIMessage(session, items, today, request = askAI) {
     if (typeof result.text !== "string" || !result.text.trim() || !Array.isArray(ids)
         || /\bitem_ids?\s*\[/i.test(result.text) || ids.length > 3
         || ids.some(id => typeof id !== "string" || !allowed.has(id))) throw new Error("AI 물품 정보를 확인할 수 없어요. 다시 보내 주세요.");
-    session.messages.push({role: "user", text}, {role: "assistant", text: result.text, itemIds: [...new Set(ids)]});
+    session.messages.push({role: "user", text}, {role: "assistant", text: result.text, itemIds: [...new Set(ids)],
+      ...(references.length ? { references } : {}), ...(result.model === "catalog" ? { source: "catalog" } : {})});
     session.model = result.model;
     return true;
   } catch (error) {
